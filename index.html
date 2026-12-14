@@ -147,6 +147,14 @@ body.sheet #sheet{display:flex}
 .sheetbox .meta{font-size:12px;color:var(--dim);direction:ltr;unicode-bidi:isolate;text-align:right}
 .sheetbox img{width:100%;max-height:34vh;object-fit:contain;border-radius:12px;background:#0a0a0e}
 .sheetbox .btn{padding:15px;justify-content:center;font-size:15px;border-radius:14px}
+
+/* ---------- إزالة الأشياء / تحسين ---------- */
+#cvMask{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;
+  opacity:0;pointer-events:none;touch-action:none}
+body.healing #cvMask{opacity:1;pointer-events:auto}
+.hint{font-size:12px;color:var(--dim);line-height:1.65;padding:2px 0 8px}
+.toolrow{display:flex;gap:8px;padding:4px 0 8px}
+.toolrow .btn{flex:1;justify-content:center;padding:13px 8px;font-size:14px;border-radius:14px}
 </style>
 </head>
 <body>
@@ -161,6 +169,7 @@ body.sheet #sheet{display:flex}
 <div id="stage">
   <canvas id="cvBefore"></canvas>
   <canvas id="cvAfter"></canvas>
+  <canvas id="cvMask"></canvas>
   <div id="cropWrap"><canvas id="cvCrop"></canvas></div>
   <div id="busy"><div class="spin"></div><div>لحظة…</div></div>
   <div id="toast"></div>
@@ -186,18 +195,41 @@ body.sheet #sheet{display:flex}
       <button class="btn ghost" id="cropDone" style="flex:1;justify-content:center;background:#2a2a36">تم</button>
     </div>
   </div>
+  <div class="pane" id="pane-heal">
+    <div class="hint">امسح بإصبعك على الشيء اللي عايز تشيله، وبعدين دوس «إزالة». الاستوديو بيكمّل الخلفية مكانه.</div>
+    <div class="sld" id="sld-brush"></div>
+    <div class="toolrow">
+      <button class="btn ghost" id="healClear" style="justify-content:center">مسح التحديد</button>
+      <button class="btn primary" id="healApply" style="justify-content:center">إزالة</button>
+    </div>
+    <div class="toolrow">
+      <button class="btn ghost" id="healUndo" style="justify-content:center">تراجع</button>
+    </div>
+  </div>
+  <div class="pane" id="pane-ai">
+    <div class="hint">بيزوّد دقة الصورة، بينضّف التشويش، وبيظبط التفاصيل والإضاءة. الشغل كله على جهازك والصورة مش بتترفع لأي سيرفر.</div>
+    <div class="sld" id="sld-ai"></div>
+    <div class="toolrow">
+      <button class="btn primary" id="aiGo" style="justify-content:center">حسّن الصورة</button>
+    </div>
+    <div class="toolrow">
+      <button class="btn ghost" id="aiUndo" style="justify-content:center">تراجع</button>
+    </div>
+  </div>
 </div>
 
 <nav class="tabs">
   <button class="tab on" data-pane="adjust"><span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none"/></svg></span>تعديل</button>
   <button class="tab" data-pane="looks"><span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.3 5.7L20 11l-5.7 2.3L12 19l-2.3-5.7L4 11l5.7-2.3z"/></svg></span>فلاتر</button>
+<button class="tab" data-pane="heal"><span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 19.5l4.6-.9 9.2-9.2a2.6 2.6 0 0 0-3.7-3.7l-9.2 9.2z"/><path d="M13.6 6.8l3.6 3.6"/></svg></span>إزالة</button>
+  <button class="tab" data-pane="ai"><span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L18.5 9.5 13.9 11.4 12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M18 15.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></svg></span>تحسين</button>
   <button class="tab" data-pane="crop"><span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 3v14a1 1 0 0 0 1 1h13"/><path d="M3 7h14a1 1 0 0 1 1 1v13"/></svg></span>قص</button>
 </nav>
 
 <div id="intro">
   <div class="dots" id="introDots"></div>
   <h1>استوديو <span>الصور</span></h1>
-  <p>قص، تدوير، إضاءة وألوان، وأكثر من ٧٠ فلتر جاهز. كله شغّال من الموبايل.</p>
+  <p>قص، تدوير، إزالة الأشياء، تحسين الصورة، إضاءة وألوان، وأكثر من ٧٠ فلتر. كله شغّال من الموبايل.</p>
   <button class="btn big" id="btnStart">اختار صورة من الموبايل</button>
   <div class="sub">الصورة مش بتترفع لأي سيرفر — التعديل كله بيحصل على جهازك.</div>
 </div>
@@ -219,6 +251,10 @@ body.sheet #sheet{display:flex}
 /* =====================  الحالة  ===================== */
 const S = {
   img: null,
+  base: null,          // الصورة الحالية بعد الإزالة/التحسين
+  hist: [],            // تراجع
+  brush: 30,           // حجم فرشاة الإزالة
+  aiStrength: 65,      // قوة التحسين
   crop: {x:0, y:0, w:1, h:1},
   rot: 0,
   flipH: false,
@@ -459,7 +495,8 @@ function applyPipeline(imgData, P) {
 
 /* =====================  الهندسة: قص + تدوير + استقامة  ===================== */
 function geometryCanvas(maxDim) {
-  const img = S.img, iw = img.naturalWidth, ih = img.naturalHeight;
+  const img = S.base || S.img;
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
   const c = S.crop;
   const cx = c.x * iw, cy = c.y * ih, cw = Math.max(1, c.w * iw), ch = Math.max(1, c.h * ih);
   const swap = (S.rot % 180) !== 0;
@@ -855,6 +892,7 @@ async function loadFile(file) {
     return;
   }
   S.img = img;
+  S.base = null; S.hist = [];
   S.crop = {x: 0, y: 0, w: 1, h: 1};
   S.rot = 0; S.flipH = false; S.straighten = 0; S.aspect = 'free';
   S.look = 'none';
@@ -862,12 +900,876 @@ async function loadFile(file) {
   S.ready = true;
   document.body.classList.add('ready');
   document.body.classList.remove('cropping');
+  document.body.classList.remove('healing');
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.pane === 'adjust'));
   document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'pane-adjust'));
   syncControls();
   setBusy(false);
   renderPreview('hi');
   setTimeout(buildThumbs, 120);
+}
+
+
+/* =====================  إزالة الأشياء  ===================== */
+const cvMask = $('#cvMask');
+let maskData = null, maskW = 0, maskH = 0;
+let painting = false, lastPt = null;
+
+function buildBrush() {
+  const host = $('#sld-brush');
+  host.innerHTML = '<div class="row"><b>حجم الفرشاة</b><span class="val" id="v-brush">' + S.brush + '</span></div>' +
+    '<input type="range" id="r-brush" min="6" max="100" step="1" value="' + S.brush + '">';
+  const r = document.getElementById('r-brush'), v = document.getElementById('v-brush');
+  r.addEventListener('input', () => { S.brush = +r.value; v.textContent = r.value; });
+}
+
+function buildAi() {
+  const host = $('#sld-ai');
+  host.innerHTML = '<div class="row"><b>قوة التحسين</b><span class="val" id="v-ai">' + S.aiStrength + '</span></div>' +
+    '<input type="range" id="r-ai" min="20" max="100" step="5" value="' + S.aiStrength + '">';
+  const r = document.getElementById('r-ai'), v = document.getElementById('v-ai');
+  r.addEventListener('input', () => { S.aiStrength = +r.value; v.textContent = r.value; });
+}
+
+/* تثبيت القص/التدوير قبل الإزالة عشان الفرشاة تطابق الصورة */
+function bakeGeometry() {
+  const c = S.crop;
+  if (c.x === 0 && c.y === 0 && c.w === 1 && c.h === 1 && !S.rot && !S.flipH && !S.straighten) return false;
+  S.base = geometryCanvas(4096);
+  S.crop = { x: 0, y: 0, w: 1, h: 1 };
+  S.rot = 0; S.flipH = false; S.straighten = 0; S.aspect = 'free';
+  syncControls();
+  return true;
+}
+
+function enterHeal() {
+  if (!S.ready) { toast('اختار صورة الأول'); return; }
+  bakeGeometry();
+  renderPreview('hi');
+  maskW = cvA.width; maskH = cvA.height;
+  cvMask.width = maskW; cvMask.height = maskH;
+  const ctx = cvMask.getContext('2d');
+  ctx.clearRect(0, 0, maskW, maskH);
+  ctx.drawImage(cvA, 0, 0);
+  maskData = new Uint8Array(maskW * maskH);
+  painting = false; lastPt = null;
+  document.body.classList.add('healing');
+}
+
+function exitHeal() {
+  document.body.classList.remove('healing');
+  painting = false; lastPt = null;
+}
+
+function resetMask() {
+  if (!maskData) return;
+  maskData.fill(0);
+  const ctx = cvMask.getContext('2d');
+  ctx.clearRect(0, 0, maskW, maskH);
+  ctx.drawImage(cvA, 0, 0);
+}
+
+function brushRadius() {
+  return Math.max(5, (S.brush / 100) * 0.34 * Math.min(maskW, maskH));
+}
+
+function maskPt(e) {
+  const r = cvMask.getBoundingClientRect();
+  return { x: (e.clientX - r.left) * (maskW / r.width), y: (e.clientY - r.top) * (maskH / r.height) };
+}
+
+function onMaskDown(e) {
+  if (!maskData) return;
+  e.preventDefault();
+  try { cvMask.setPointerCapture(e.pointerId); } catch (err) {}
+  painting = true;
+  const p = maskPt(e);
+  lastPt = p;
+  stampMask(p, p);
+  paintStroke(p, p);
+}
+
+function onMaskMove(e) {
+  if (!painting) return;
+  e.preventDefault();
+  const p = maskPt(e);
+  stampMask(lastPt || p, p);
+  paintStroke(lastPt || p, p);
+  lastPt = p;
+}
+
+function onMaskUp() { painting = false; lastPt = null; }
+
+function paintStroke(a, b) {
+  const ctx = cvMask.getContext('2d');
+  const R = brushRadius();
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,64,96,.5)';
+  ctx.fillStyle = 'rgba(255,64,96,.5)';
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = R * 2;
+  ctx.beginPath();
+  ctx.moveTo(a.x, a.y);
+  ctx.lineTo(b.x, b.y);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function stampMask(a, b) {
+  const R = brushRadius(), r2 = R * R;
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const steps = Math.max(1, Math.ceil(Math.sqrt(dx * dx + dy * dy) / (R * 0.45)));
+  for (let s = 0; s <= steps; s++) {
+    const cx = a.x + dx * s / steps, cy = a.y + dy * s / steps;
+    const x0 = Math.max(0, Math.floor(cx - R)), x1 = Math.min(maskW - 1, Math.ceil(cx + R));
+    const y0 = Math.max(0, Math.floor(cy - R)), y1 = Math.min(maskH - 1, Math.ceil(cy + R));
+    for (let y = y0; y <= y1; y++) {
+      const ddy = y - cy;
+      for (let x = x0; x <= x1; x++) {
+        const ddx = x - cx;
+        if (ddx * ddx + ddy * ddy <= r2) maskData[y * maskW + x] = 1;
+      }
+    }
+  }
+}
+
+function pushHist() {
+  S.hist.push(S.base);
+  if (S.hist.length > 2) S.hist.shift();
+}
+
+function popHist() {
+  if (!S.hist.length) { toast('مفيش حاجة أرجّعها'); return; }
+  S.base = S.hist.pop();
+  renderPreview('hi');
+  if (document.body.classList.contains('healing')) enterHeal();
+  toast('تم التراجع');
+}
+
+let healBusy = false, aiBusy = false;
+
+async function healApply() {
+  if (!S.ready || !maskData || healBusy) return;
+  let count = 0;
+  for (let i = 0; i < maskData.length; i++) if (maskData[i]) count++;
+  if (!count) { toast('امسح على الشيء اللي عايز تشيله الأول'); return; }
+  healBusy = true;
+  setBusy(true, 'جاري إزالة الشيء…');
+  await frame(80);
+  let done = false;
+  try {
+    const out = healImage(maskData, maskW, maskH);
+    if (out) { pushHist(); S.base = out; done = true; }
+  } catch (err) { done = false; }
+  healBusy = false;
+  setBusy(false);
+  if (done) { renderPreview('hi'); enterHeal(); toast('تمت الإزالة'); }
+  else toast('مش قادر أشيل المنطقة دي، جرّب تحديد أصغر');
+}
+
+/* القناع بمقياس الشغل + توسيع بسيط */
+function downMask(m, mw, mh, w, h) {
+  const out = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const sy0 = Math.floor(y * mh / h), sy1 = Math.max(sy0 + 1, Math.ceil((y + 1) * mh / h));
+    for (let x = 0; x < w; x++) {
+      const sx0 = Math.floor(x * mw / w), sx1 = Math.max(sx0 + 1, Math.ceil((x + 1) * mw / w));
+      let hit = 0;
+      for (let sy = sy0; sy < sy1 && !hit; sy++) {
+        const row = sy * mw;
+        for (let sx = sx0; sx < sx1; sx++) if (m[row + sx]) { hit = 1; break; }
+      }
+      out[y * w + x] = hit;
+    }
+  }
+  return out;
+}
+
+function dilateN(m, w, h, r) {
+  let cur = m;
+  for (let k = 0; k < r; k++) {
+    const out = new Uint8Array(cur);
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < w - 1; x++) {
+        const i = y * w + x;
+        if (cur[i]) continue;
+        if (cur[i - 1] || cur[i + 1] || cur[i - w] || cur[i + w]) out[i] = 1;
+      }
+    }
+    cur = out;
+  }
+  return cur;
+}
+
+function dilate(m, w, h) {
+  const out = new Uint8Array(m);
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const i = y * w + x;
+      if (m[i]) continue;
+      if (m[i - 1] || m[i + 1] || m[i - w] || m[i + w]) out[i] = 1;
+    }
+  }
+  return out;
+}
+
+function healImage(maskArr, mw, mh) {
+  const src = S.base || S.img;
+  const iw = src.naturalWidth || src.width, ih = src.naturalHeight || src.height;
+
+  const full = document.createElement('canvas');
+  full.width = iw; full.height = ih;
+  const fctx = full.getContext('2d', {willReadFrequently: true});
+  fctx.drawImage(src, 0, 0, iw, ih);
+
+  let s = Math.min(1, 1400 / Math.max(iw, ih));
+  let w = 0, h = 0, m = null, area = 0;
+  for (let guard = 0; guard < 8; guard++) {
+    w = Math.max(8, Math.round(iw * s));
+    h = Math.max(8, Math.round(ih * s));
+    m = dilate(downMask(maskArr, mw, mh, w, h), w, h);
+    area = 0;
+    for (let i = 0; i < m.length; i++) if (m[i]) area++;
+    if (area <= 90000) break;
+    s *= 0.72;
+  }
+
+  const work = document.createElement('canvas');
+  work.width = w; work.height = h;
+  const wctx = work.getContext('2d', {willReadFrequently: true});
+  wctx.imageSmoothingEnabled = true;
+  wctx.imageSmoothingQuality = 'high';
+  wctx.drawImage(src, 0, 0, w, h);
+  const id = wctx.getImageData(0, 0, w, h);
+  if (!inpaint(id, m, w, h)) return null;
+  wctx.putImageData(id, 0, 0);
+
+  const healed = document.createElement('canvas');
+  healed.width = iw; healed.height = ih;
+  const hctx = healed.getContext('2d');
+  hctx.imageSmoothingEnabled = true;
+  hctx.imageSmoothingQuality = 'high';
+  hctx.drawImage(work, 0, 0, w, h, 0, 0, iw, ih);
+
+  const soft = dilateN(maskArr, mw, mh, 2);
+  const small = document.createElement('canvas');
+  small.width = mw; small.height = mh;
+  const sctx = small.getContext('2d');
+  const sd = sctx.createImageData(mw, mh);
+  for (let i = 0; i < soft.length; i++) {
+    sd.data[i * 4] = 255; sd.data[i * 4 + 1] = 255; sd.data[i * 4 + 2] = 255;
+    sd.data[i * 4 + 3] = soft[i] ? 255 : 0;
+  }
+  sctx.putImageData(sd, 0, 0);
+
+  const tiny = document.createElement('canvas');
+  tiny.width = Math.max(2, Math.round(mw / 7)); tiny.height = Math.max(2, Math.round(mh / 7));
+  const tctx = tiny.getContext('2d');
+  tctx.imageSmoothingEnabled = true;
+  tctx.imageSmoothingQuality = 'high';
+  tctx.drawImage(small, 0, 0, mw, mh, 0, 0, tiny.width, tiny.height);
+
+  const mc = document.createElement('canvas');
+  mc.width = iw; mc.height = ih;
+  const mctx = mc.getContext('2d');
+  mctx.imageSmoothingEnabled = true;
+  mctx.imageSmoothingQuality = 'high';
+  mctx.drawImage(tiny, 0, 0, tiny.width, tiny.height, 0, 0, iw, ih);
+
+  hctx.globalCompositeOperation = 'destination-in';
+  hctx.drawImage(mc, 0, 0);
+  hctx.globalCompositeOperation = 'source-over';
+
+  fctx.drawImage(healed, 0, 0);
+  return full;
+}
+
+/* تعبئة ذكية متعددة المقاييس (PatchMatch) */
+const PATCH_R = 3;
+
+function boxDown(col, m, w, h) {
+  const w2 = Math.max(1, w >> 1), h2 = Math.max(1, h >> 1);
+  const c2 = new Float32Array(w2 * h2 * 3), m2 = new Uint8Array(w2 * h2);
+  for (let y = 0; y < h2; y++) {
+    for (let x = 0; x < w2; x++) {
+      let r = 0, g = 0, b = 0, cnt = 0, hole = 0;
+      for (let dy = 0; dy < 2; dy++) {
+        const yy = Math.min(h - 1, y * 2 + dy);
+        for (let dx = 0; dx < 2; dx++) {
+          const xx = Math.min(w - 1, x * 2 + dx);
+          const si = yy * w + xx;
+          if (m[si]) { hole = 1; continue; }
+          const c = si * 3;
+          r += col[c]; g += col[c + 1]; b += col[c + 2]; cnt++;
+        }
+      }
+      const di = y * w2 + x;
+      m2[di] = hole;
+      if (cnt) { c2[di * 3] = r / cnt; c2[di * 3 + 1] = g / cnt; c2[di * 3 + 2] = b / cnt; }
+    }
+  }
+  return { col: c2, m: m2, w: w2, h: h2 };
+}
+
+function upInto(src, dst) {
+  const sw = src.w, sh = src.h, sc = src.col, dw = dst.w, dh = dst.h;
+  for (let y = 0; y < dh; y++) {
+    const fy = Math.min(sh - 1, Math.max(0, (y + 0.5) * sh / dh - 0.5));
+    const y0 = Math.floor(fy), y1 = Math.min(sh - 1, y0 + 1), ty = fy - y0;
+    for (let x = 0; x < dw; x++) {
+      const di = y * dw + x;
+      if (!dst.m[di]) continue;
+      const fx = Math.min(sw - 1, Math.max(0, (x + 0.5) * sw / dw - 0.5));
+      const x0 = Math.floor(fx), x1 = Math.min(sw - 1, x0 + 1), tx = fx - x0;
+      for (let c = 0; c < 3; c++) {
+        const a = sc[(y0 * sw + x0) * 3 + c], b = sc[(y0 * sw + x1) * 3 + c];
+        const d2 = sc[(y1 * sw + x0) * 3 + c], e = sc[(y1 * sw + x1) * 3 + c];
+        dst.col[di * 3 + c] = (a * (1 - tx) + b * tx) * (1 - ty) + (d2 * (1 - tx) + e * tx) * ty;
+      }
+    }
+  }
+}
+
+/* تعبئة مستوى واحد */
+function fillLevel(lv, doInit, iters) {
+  const col = lv.col, m = lv.m, rw = lv.w, rh = lv.h, n = rw * rh;
+  const PR = PATCH_R;
+  const INF = 1e9;
+
+  if (doInit) {
+    const dist = new Float32Array(n).fill(INF);
+    const nxs = new Int32Array(n).fill(-1), nys = new Int32Array(n).fill(-1);
+    for (let i = 0; i < n; i++) if (!m[i]) { dist[i] = 0; nxs[i] = i % rw; nys[i] = (i - (i % rw)) / rw; }
+    const D1 = 1, D2 = 1.4142;
+    for (let y = 0; y < rh; y++) {
+      for (let x = 0; x < rw; x++) {
+        const i = y * rw + x;
+        let bd = dist[i], bx = nxs[i], by = nys[i];
+        const cand = [[x - 1, y, D1], [x, y - 1, D1], [x - 1, y - 1, D2], [x + 1, y - 1, D2]];
+        for (let k = 0; k < 4; k++) {
+          const cx = cand[k][0], cy = cand[k][1];
+          if (cx < 0 || cy < 0 || cx >= rw) continue;
+          const j = cy * rw + cx;
+          if (nxs[j] < 0) continue;
+          const nd = dist[j] + cand[k][2];
+          if (nd < bd) { bd = nd; bx = nxs[j]; by = nys[j]; }
+        }
+        dist[i] = bd; nxs[i] = bx; nys[i] = by;
+      }
+    }
+    for (let y = rh - 1; y >= 0; y--) {
+      for (let x = rw - 1; x >= 0; x--) {
+        const i = y * rw + x;
+        let bd = dist[i], bx = nxs[i], by = nys[i];
+        const cand = [[x + 1, y, D1], [x, y + 1, D1], [x + 1, y + 1, D2], [x - 1, y + 1, D2]];
+        for (let k = 0; k < 4; k++) {
+          const cx = cand[k][0], cy = cand[k][1];
+          if (cx >= rw || cy >= rh || cx < 0) continue;
+          const j = cy * rw + cx;
+          if (nxs[j] < 0) continue;
+          const nd = dist[j] + cand[k][2];
+          if (nd < bd) { bd = nd; bx = nxs[j]; by = nys[j]; }
+        }
+        dist[i] = bd; nxs[i] = bx; nys[i] = by;
+      }
+    }
+    for (let i = 0; i < n; i++) {
+      if (!m[i] || nxs[i] < 0) continue;
+      const s = (nys[i] * rw + nxs[i]) * 3;
+      col[i * 3] = col[s]; col[i * 3 + 1] = col[s + 1]; col[i * 3 + 2] = col[s + 2];
+    }
+  }
+
+  const ii = new Int32Array((rw + 1) * (rh + 1));
+  for (let y = 0; y < rh; y++) {
+    let rowsum = 0;
+    for (let x = 0; x < rw; x++) {
+      rowsum += m[y * rw + x];
+      ii[(y + 1) * (rw + 1) + (x + 1)] = ii[y * (rw + 1) + (x + 1)] + rowsum;
+    }
+  }
+  const boxSum = (ax, ay, bx2, by2) =>
+    ii[(by2 + 1) * (rw + 1) + (bx2 + 1)] - ii[ay * (rw + 1) + (bx2 + 1)] -
+    ii[(by2 + 1) * (rw + 1) + ax] + ii[ay * (rw + 1) + ax];
+  const validSrc = (cx, cy) => cx - PR >= 0 && cy - PR >= 0 && cx + PR < rw && cy + PR < rh &&
+    boxSum(cx - PR, cy - PR, cx + PR, cy + PR) === 0;
+
+  const srcList = [];
+  for (let y = PR; y < rh - PR; y++) {
+    for (let x = PR; x < rw - PR; x++) if (boxSum(x - PR, y - PR, x + PR, y + PR) === 0) srcList.push(y * rw + x);
+  }
+  const holes = [];
+  for (let i = 0; i < n; i++) if (m[i]) holes.push(i);
+  if (!srcList.length || !holes.length) return false;
+
+  const offX = new Int32Array(n).fill(-1), offY = new Int32Array(n).fill(-1);
+  const cost = new Float32Array(n).fill(INF);
+
+  /* المسافة بتتحسب على البكسلات المعروفة بس (زي patchmatch للـinpainting) */
+  const patchDist = (tx, ty, sx, sy) => {
+    let sum = 0, cnt = 0;
+    for (let dy = -PR; dy <= PR; dy++) {
+      const trow = (ty + dy) * rw, srow = (sy + dy) * rw;
+      for (let dx = -PR; dx <= PR; dx++) {
+        const ti = trow + tx + dx;
+        if (m[ti]) continue;
+        const si = (srow + sx + dx) * 3;
+        const a = ti * 3;
+        const dr = col[a] - col[si], dg = col[a + 1] - col[si + 1], db = col[a + 2] - col[si + 2];
+        sum += dr * dr + dg * dg + db * db;
+        cnt++;
+      }
+    }
+    return cnt >= 6 ? sum / cnt : -1;
+  };
+
+  const randSrc = () => srcList[(Math.random() * srcList.length) | 0];
+  const R0 = Math.max(24, Math.min(Math.max(rw, rh), Math.round(1.4 * Math.max(rw, rh) * 0.5) + 24));
+
+  for (let k = 0; k < holes.length; k++) {
+    const i = holes[k];
+    const x = i % rw, y = (i - x) / rw;
+    let best = INF, bx = -1, by = -1;
+    for (let t = 0; t < 14; t++) {
+      const sx = x + Math.round((Math.random() * 2 - 1) * R0);
+      const sy = y + Math.round((Math.random() * 2 - 1) * R0);
+      if (!validSrc(sx, sy)) continue;
+      const c = patchDist(x, y, sx, sy);
+      if (c >= 0 && c < best) { best = c; bx = sx; by = sy; }
+    }
+    if (bx < 0) {
+      const s = randSrc(); bx = s % rw; by = (s - (s % rw)) / rw;
+      const c = patchDist(x, y, bx, by);
+      best = c >= 0 ? c : INF;
+    }
+    offX[i] = bx; offY[i] = by; cost[i] = best;
+  }
+
+  const matchRound = (cnt) => {
+    for (let it = 0; it < cnt; it++) {
+      const rev = (it % 2) === 1;
+      for (let k = 0; k < holes.length; k++) {
+        const i = rev ? holes[holes.length - 1 - k] : holes[k];
+        const x = i % rw, y = (i - x) / rw;
+        const tryOff = (j) => {
+          if (j < 0 || j >= n || offX[j] < 0) return;
+          const jx = j % rw, jy = (j - jx) / rw;
+          const sx = offX[j] + (x - jx), sy = offY[j] + (y - jy);
+          if (!validSrc(sx, sy)) return;
+          const c = patchDist(x, y, sx, sy);
+          if (c >= 0 && c < cost[i]) { cost[i] = c; offX[i] = sx; offY[i] = sy; }
+        };
+        tryOff(rev ? i + 1 : i - 1);
+        tryOff(rev ? i + rw : i - rw);
+        let radius = R0, guard = 0;
+        while (radius >= 1 && guard < 9) {
+          guard++;
+          let sx, sy;
+          if (guard % 2 === 1) {
+            sx = offX[i] + Math.round((Math.random() * 2 - 1) * radius);
+            sy = offY[i] + Math.round((Math.random() * 2 - 1) * radius);
+            if (!validSrc(sx, sy)) { radius = Math.floor(radius / 2); continue; }
+          } else {
+            const s = randSrc(); sx = s % rw; sy = (s - (s % rw)) / rw;
+          }
+          const c = patchDist(x, y, sx, sy);
+          if (c >= 0 && c < cost[i]) { cost[i] = c; offX[i] = sx; offY[i] = sy; }
+          radius = Math.floor(radius / 2);
+        }
+      }
+    }
+  };
+
+  const vote = () => {
+    let sum = 0, cntC = 0;
+    for (let k = 0; k < holes.length; k++) { const c = cost[holes[k]]; if (c < INF) { sum += c; cntC++; } }
+    const K = Math.max(1, (sum / Math.max(1, cntC)) * (typeof VOTE_K === 'number' ? VOTE_K : 0.3));
+    const ar = new Float32Array(n), ag = new Float32Array(n), ab = new Float32Array(n), aw = new Float32Array(n);
+    for (let k = 0; k < holes.length; k++) {
+      const i = holes[k];
+      if (offX[i] < 0) continue;
+      const x = i % rw, y = (i - x) / rw, sx = offX[i], sy = offY[i];
+      const wgt = 1 / (1 + cost[i] / K);
+      for (let dy = -PR; dy <= PR; dy++) {
+        for (let dx = -PR; dx <= PR; dx++) {
+          const ti = (y + dy) * rw + (x + dx);
+          const si = ((sy + dy) * rw + (sx + dx)) * 3;
+          ar[ti] += col[si] * wgt; ag[ti] += col[si + 1] * wgt; ab[ti] += col[si + 2] * wgt;
+          aw[ti] += wgt;
+        }
+      }
+    }
+    for (let k = 0; k < holes.length; k++) {
+      const i = holes[k];
+      if (aw[i] <= 0) continue;
+      col[i * 3] = ar[i] / aw[i];
+      col[i * 3 + 1] = ag[i] / aw[i];
+      col[i * 3 + 2] = ab[i] / aw[i];
+    }
+  };
+
+  matchRound(iters); vote();
+  matchRound(Math.max(2, iters - 1)); vote();
+  return { offX: offX, offY: offY };
+}
+
+/* نقل تفاصيل نسيج من المنطقة المجاورة على القيمة الناعمة */
+function detailPass(col, orig, offX, offY, m, rw, rh, strength, bx0, by0, bx1, by1) {
+  const blur = new Float32Array(orig);
+  const tmp = new Float32Array(orig.length);
+  for (let pass = 0; pass < 2; pass++) {
+    for (let y = 0; y < rh; y++) {
+      for (let x = 0; x < rw; x++) {
+        for (let c = 0; c < 3; c++) {
+          let s = 0, n = 0;
+          for (let dy = -1; dy <= 1; dy++) {
+            const yy = y + dy;
+            if (yy < 0 || yy >= rh) continue;
+            for (let dx = -1; dx <= 1; dx++) {
+              const xx = x + dx;
+              if (xx < 0 || xx >= rw) continue;
+              s += blur[(yy * rw + xx) * 3 + c]; n++;
+            }
+          }
+          tmp[(y * rw + x) * 3 + c] = s / n;
+        }
+      }
+    }
+    blur.set(tmp);
+  }
+  /* قوة النقل بتتبع كمية النسيج في الشريط اللي حوالين المنطقة */
+  const band = 16;
+  let energy = 0, cnt = 0;
+  const ya = Math.max(0, by0 - band), yb = Math.min(rh - 1, by1 + band);
+  const xa = Math.max(0, bx0 - band), xb = Math.min(rw - 1, bx1 + band);
+  for (let y = ya; y <= yb; y++) {
+    for (let x = xa; x <= xb; x++) {
+      const i = y * rw + x;
+      if (m[i]) continue;
+      energy += Math.abs(orig[i * 3] - blur[i * 3]) + Math.abs(orig[i * 3 + 1] - blur[i * 3 + 1]) + Math.abs(orig[i * 3 + 2] - blur[i * 3 + 2]);
+      cnt++;
+    }
+  }
+  const e = cnt ? energy / (cnt * 3) : 0;
+  const gain = strength * Math.max(0.12, Math.min(1, e / 7));
+  for (let i = 0; i < rw * rh; i++) {
+    if (!m[i] || offX[i] < 0) continue;
+    const si = offY[i] * rw + offX[i];
+    if (m[si]) continue;
+    for (let c = 0; c < 3; c++) {
+      const v = col[i * 3 + c] + gain * (orig[si * 3 + c] - blur[si * 3 + c]);
+      col[i * 3 + c] = v < 0 ? 0 : v > 255 ? 255 : v;
+    }
+  }
+}
+
+/* حل هارموني (لابلاس) يظبط الإضاءة واللون على حدود المنطقة */
+function harmonicFill(col, m, rw, rh) {
+  const f = Math.max(4, Math.round(Math.max(rw, rh) / 56));
+  const w2 = Math.max(2, Math.ceil(rw / f)), h2 = Math.max(2, Math.ceil(rh / f));
+  const c2 = new Float32Array(w2 * h2 * 3), known = new Uint8Array(w2 * h2), cnt = new Float32Array(w2 * h2);
+  for (let y = 0; y < rh; y++) {
+    const by = Math.min(h2 - 1, (y / f) | 0);
+    for (let x = 0; x < rw; x++) {
+      const bx = Math.min(w2 - 1, (x / f) | 0);
+      const bi = by * w2 + bx;
+      if (m[y * rw + x]) continue;
+      c2[bi * 3] += col[(y * rw + x) * 3];
+      c2[bi * 3 + 1] += col[(y * rw + x) * 3 + 1];
+      c2[bi * 3 + 2] += col[(y * rw + x) * 3 + 2];
+      cnt[bi] += 1;
+    }
+  }
+  for (let i = 0; i < w2 * h2; i++) {
+    if (cnt[i] > 0) {
+      c2[i * 3] /= cnt[i]; c2[i * 3 + 1] /= cnt[i]; c2[i * 3 + 2] /= cnt[i];
+      known[i] = 1;
+    }
+  }
+  /* تهيئة الخلايا المجهولة بمتوسط المعروف */
+  let sr = 0, sg = 0, sb = 0, sn = 0;
+  for (let i = 0; i < w2 * h2; i++) if (known[i]) { sr += c2[i * 3]; sg += c2[i * 3 + 1]; sb += c2[i * 3 + 2]; sn++; }
+  if (!sn) return null;
+  for (let i = 0; i < w2 * h2; i++) if (!known[i]) { c2[i * 3] = sr / sn; c2[i * 3 + 1] = sg / sn; c2[i * 3 + 2] = sb / sn; }
+  const next = new Float32Array(c2.length);
+  for (let it = 0; it < 400; it++) {
+    next.set(c2);
+    for (let y = 1; y < h2 - 1; y++) {
+      for (let x = 1; x < w2 - 1; x++) {
+        const i = y * w2 + x;
+        if (known[i]) continue;
+        for (let c = 0; c < 3; c++) {
+          next[i * 3 + c] = (c2[(i - 1) * 3 + c] + c2[(i + 1) * 3 + c] + c2[(i - w2) * 3 + c] + c2[(i + w2) * 3 + c]) * 0.25;
+        }
+      }
+    }
+    c2.set(next);
+  }
+  const out = new Float32Array(rw * rh * 3);
+  for (let y = 0; y < rh; y++) {
+    const fy = Math.min(h2 - 1, Math.max(0, y / f - 0.5));
+    const y0 = fy | 0, y1 = Math.min(h2 - 1, y0 + 1), ty = fy - y0;
+    for (let x = 0; x < rw; x++) {
+      const fx = Math.min(w2 - 1, Math.max(0, x / f - 0.5));
+      const x0 = fx | 0, x1 = Math.min(w2 - 1, x0 + 1), tx = fx - x0;
+      for (let c = 0; c < 3; c++) {
+        const a = c2[(y0 * w2 + x0) * 3 + c], b = c2[(y0 * w2 + x1) * 3 + c];
+        const d2 = c2[(y1 * w2 + x0) * 3 + c], e = c2[(y1 * w2 + x1) * 3 + c];
+        out[(y * rw + x) * 3 + c] = (a * (1 - tx) + b * tx) * (1 - ty) + (d2 * (1 - tx) + e * tx) * ty;
+      }
+    }
+  }
+  return out;
+}
+
+function inpaint(id, mask, w, h) {
+  const d = id.data;
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) {
+    const row = y * w;
+    for (let x = 0; x < w; x++) {
+      if (mask[row + x]) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    }
+  }
+  if (x1 < 0) return false;
+
+  const holeW = x1 - x0 + 1, holeH = y1 - y0 + 1;
+  const margin = Math.max(30, Math.min(180, Math.round(1.0 * Math.max(holeW, holeH))));
+  const rx = Math.max(0, x0 - margin), ry = Math.max(0, y0 - margin);
+  const rw = Math.min(w - 1, x1 + margin) - rx + 1;
+  const rh = Math.min(h - 1, y1 + margin) - ry + 1;
+
+  const col = new Float32Array(rw * rh * 3);
+  const m = new Uint8Array(rw * rh);
+  for (let y = 0; y < rh; y++) {
+    for (let x = 0; x < rw; x++) {
+      const gi = ((y + ry) * w + (x + rx)) * 4;
+      const li = y * rw + x;
+      m[li] = mask[(y + ry) * w + (x + rx)] ? 1 : 0;
+      col[li * 3] = d[gi]; col[li * 3 + 1] = d[gi + 1]; col[li * 3 + 2] = d[gi + 2];
+    }
+  }
+
+  const levels = [{ col: col, m: m, w: rw, h: rh }];
+  while (levels.length < 4) {
+    const top = levels[levels.length - 1];
+    if (top.w <= 48 || top.h <= 48) break;
+    levels.push(boxDown(top.col, top.m, top.w, top.h));
+  }
+
+  const orig = new Float32Array(col);
+  let nnf = null;
+  for (let L = levels.length - 1; L >= 0; L--) {
+    const lv = levels[L];
+    if (L < levels.length - 1) upInto(levels[L + 1], lv);
+    const r = fillLevel(lv, L === levels.length - 1, L === 0 ? 4 : 3);
+    if (L === 0 && r) nnf = r;
+  }
+
+  const fin = levels[0];
+  if (nnf) detailPass(fin.col, orig, nnf.offX, nnf.offY, m, rw, rh,
+    typeof DETAIL_STRENGTH === 'number' ? DETAIL_STRENGTH : 1.0,
+    x0 - rx, y0 - ry, x1 - rx, y1 - ry);
+
+  /* ظبط الإضاءة/اللون على الحل الهارموني */
+  const harm = harmonicFill(fin.col, m, rw, rh);
+  if (harm) {
+    const low = new Float32Array(fin.col);
+    const tmp2 = new Float32Array(fin.col.length);
+    for (let pass = 0; pass < 2; pass++) {
+      for (let y = 0; y < rh; y++) {
+        for (let x = 0; x < rw; x++) {
+          for (let c = 0; c < 3; c++) {
+            let s = 0, n = 0;
+            for (let dy = -1; dy <= 1; dy++) {
+              const yy = y + dy;
+              if (yy < 0 || yy >= rh) continue;
+              for (let dx = -1; dx <= 1; dx++) {
+                const xx = x + dx;
+                if (xx < 0 || xx >= rw) continue;
+                s += low[(yy * rw + xx) * 3 + c]; n++;
+              }
+            }
+            tmp2[(y * rw + x) * 3 + c] = s / n;
+          }
+        }
+      }
+      low.set(tmp2);
+    }
+    for (let i = 0; i < rw * rh; i++) {
+      if (!m[i]) continue;
+      for (let c = 0; c < 3; c++) {
+        const v = fin.col[i * 3 + c] + (harm[i * 3 + c] - low[i * 3 + c]);
+        fin.col[i * 3 + c] = v < 0 ? 0 : v > 255 ? 255 : v;
+      }
+    }
+  }
+  for (let y = 0; y < rh; y++) {
+    for (let x = 0; x < rw; x++) {
+      const li = y * rw + x;
+      if (!m[li]) continue;
+      const gi = ((y + ry) * w + (x + rx)) * 4;
+      d[gi] = fin.col[li * 3]; d[gi + 1] = fin.col[li * 3 + 1];
+      d[gi + 2] = fin.col[li * 3 + 2]; d[gi + 3] = 255;
+    }
+  }
+  return true;
+}
+
+/* =====================  تحسين الصورة (على الجهاز) ===================== */
+function enhancePixels(id, k) {
+  const d = id.data, w = id.width, h = id.height;
+  let src = new Uint8ClampedArray(d);
+  const luma = (arr, i) => 0.299 * arr[i] + 0.587 * arr[i + 1] + 0.114 * arr[i + 2];
+
+  /* 1) تنقية التشويش مع الحفاظ على الحواف */
+  const dn = 0.6 * k;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      const c0 = luma(src, i);
+      let sr = 0, sg = 0, sb = 0, cnt = 0;
+      for (let dy = -1; dy <= 1; dy++) {
+        const yy = y + dy;
+        if (yy < 0 || yy >= h) continue;
+        for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx;
+          if (xx < 0 || xx >= w) continue;
+          const j = (yy * w + xx) * 4;
+          if (Math.abs(luma(src, j) - c0) < 20) { sr += src[j]; sg += src[j + 1]; sb += src[j + 2]; cnt++; }
+        }
+      }
+      d[i] = src[i] + (sr / cnt - src[i]) * dn;
+      d[i + 1] = src[i + 1] + (sg / cnt - src[i + 1]) * dn;
+      d[i + 2] = src[i + 2] + (sb / cnt - src[i + 2]) * dn;
+    }
+  }
+
+  src = null;   /* تحرير النسخة المؤقتة قبل باقي المراحل */
+
+  /* 2) تباين محلي (خريطة إضاءة مصغّرة) */
+  const bw = Math.max(2, Math.ceil(w / 10)), bh = Math.max(2, Math.ceil(h / 10));
+  const bl = new Float32Array(bw * bh), bc = new Float32Array(bw * bh);
+  for (let y = 0; y < h; y++) {
+    const by = Math.min(bh - 1, (y * bh / h) | 0);
+    for (let x = 0; x < w; x++) {
+      const bx = Math.min(bw - 1, (x * bw / w) | 0);
+      const i = (y * w + x) * 4;
+      bl[by * bw + bx] += luma(d, i);
+      bc[by * bw + bx] += 1;
+    }
+  }
+  for (let i = 0; i < bl.length; i++) bl[i] = bc[i] ? bl[i] / bc[i] : 0;
+  const tmp = new Float32Array(bl.length);
+  for (let pass = 0; pass < 2; pass++) {
+    for (let y = 0; y < bh; y++) {
+      for (let x = 0; x < bw; x++) {
+        let s = 0, c = 0;
+        for (let dy = -1; dy <= 1; dy++) {
+          const yy = y + dy;
+          if (yy < 0 || yy >= bh) continue;
+          for (let dx = -1; dx <= 1; dx++) {
+            const xx = x + dx;
+            if (xx < 0 || xx >= bw) continue;
+            s += bl[yy * bw + xx]; c++;
+          }
+        }
+        tmp[y * bw + x] = s / c;
+      }
+    }
+    bl.set(tmp);
+  }
+
+  const lc = 0.55 * k;
+  for (let y = 0; y < h; y++) {
+    const fy = Math.min(bh - 1.001, Math.max(0, y * bh / h - 0.5));
+    const y0 = fy | 0, y1 = Math.min(bh - 1, y0 + 1), ty = fy - y0;
+    for (let x = 0; x < w; x++) {
+      const fx = Math.min(bw - 1.001, Math.max(0, x * bw / w - 0.5));
+      const x0 = fx | 0, x1 = Math.min(bw - 1, x0 + 1), tx = fx - x0;
+      const b00 = bl[y0 * bw + x0], b10 = bl[y0 * bw + x1], b01 = bl[y1 * bw + x0], b11 = bl[y1 * bw + x1];
+      const blur = (b00 * (1 - tx) + b10 * tx) * (1 - ty) + (b01 * (1 - tx) + b11 * tx) * ty;
+      const i = (y * w + x) * 4;
+      const l = luma(d, i);
+      const boost = (l - blur) * lc;
+      d[i] += boost; d[i + 1] += boost; d[i + 2] += boost;
+    }
+  }
+
+  /* 3) منحنى لوني + تشبع */
+  const lut = new Uint8ClampedArray(256);
+  for (let i = 0; i < 256; i++) {
+    let v = i / 255;
+    v = 0.5 + (v - 0.5) * (1 + 0.14 * k);
+    const wHi = smooth(0.72, 1, v);
+    v -= 0.12 * k * wHi * (v - 0.72);
+    const wSh = 1 - smooth(0.0, 0.3, v);
+    v += 0.10 * k * wSh * (0.3 - v);
+    v = cl01(v);
+    v = Math.pow(v, 1 - 0.05 * k);
+    lut[i] = v * 255;
+  }
+  const sat = 1 + 0.10 * k;
+  for (let i = 0; i < d.length; i += 4) {
+    let r = lut[d[i]], g = lut[d[i + 1]], b = lut[d[i + 2]];
+    const l = 0.299 * r + 0.587 * g + 0.114 * b;
+    d[i] = l + (r - l) * sat;
+    d[i + 1] = l + (g - l) * sat;
+    d[i + 2] = l + (b - l) * sat;
+  }
+
+  /* 4) حدة */
+  unsharp(d, w, h, 0.75 * k);
+}
+
+async function enhancePhoto() {
+  if (!S.ready || aiBusy) return;
+  aiBusy = true;
+  setBusy(true, 'جاري تحسين الصورة…');
+  await frame(80);
+  try {
+    const src = S.base || S.img;
+    const iw = src.naturalWidth || src.width, ih = src.naturalHeight || src.height;
+    const maxSide = Math.max(iw, ih);
+    let scale = Math.min(2, 3000 / maxSide);
+    if (scale < 1.05) scale = 1;
+    const outW = Math.max(1, Math.round(iw * scale)), outH = Math.max(1, Math.round(ih * scale));
+
+    const cv = document.createElement('canvas');
+    cv.width = outW; cv.height = outH;
+    const ctx = cv.getContext('2d', {willReadFrequently: true});
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    if (scale > 1.6) {
+      const mid = document.createElement('canvas');
+      mid.width = Math.round(iw * 1.35); mid.height = Math.round(ih * 1.35);
+      const mctx = mid.getContext('2d');
+      mctx.imageSmoothingEnabled = true; mctx.imageSmoothingQuality = 'high';
+      mctx.drawImage(src, 0, 0, mid.width, mid.height);
+      ctx.drawImage(mid, 0, 0, outW, outH);
+    } else {
+      ctx.drawImage(src, 0, 0, outW, outH);
+    }
+
+    const id = ctx.getImageData(0, 0, outW, outH);
+    enhancePixels(id, S.aiStrength / 100);
+    ctx.putImageData(id, 0, 0);
+    pushHist();
+    S.base = cv;
+    setBusy(false);
+    renderPreview('hi');
+    toast('تم التحسين • ' + outW + '×' + outH);
+  } catch (err) {
+    setBusy(false);
+    toast('معلش، التحسين فشل. جرّب صورة أصغر');
+  }
+  aiBusy = false;
 }
 
 /* =====================  قفل الكود  ===================== */
@@ -976,6 +1878,17 @@ function init() {
   buildLooks();
   buildAspects();
   buildStraighten();
+  buildBrush();
+  buildAi();
+  cvMask.addEventListener('pointerdown', onMaskDown);
+  cvMask.addEventListener('pointermove', onMaskMove);
+  cvMask.addEventListener('pointerup', onMaskUp);
+  cvMask.addEventListener('pointercancel', onMaskUp);
+  $('#healClear').addEventListener('click', () => { resetMask(); toast('اتمسح التحديد'); });
+  $('#healApply').addEventListener('click', healApply);
+  $('#healUndo').addEventListener('click', popHist);
+  $('#aiGo').addEventListener('click', enhancePhoto);
+  $('#aiUndo').addEventListener('click', popHist);
 
   const pick = () => fileIn.click();
   $('#btnStart').addEventListener('click', pick);
@@ -992,6 +1905,9 @@ function init() {
     document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'pane-' + pane));
     const crop = pane === 'crop';
     document.body.classList.toggle('cropping', crop);
+    document.body.classList.toggle('healing', pane === 'heal');
+    if (pane === 'heal') { enterHeal(); return; }
+    exitHeal();
     if (crop) requestAnimationFrame(drawCropView);
     else if (S.ready) { renderPreview('hi'); schedule(); }
   }));
