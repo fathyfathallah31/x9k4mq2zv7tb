@@ -16,7 +16,7 @@
   #timer{color:var(--acc);font-variant-numeric:tabular-nums;font-size:14px;min-height:20px}
   button{width:100%;border:0;border-radius:12px;padding:15px;font-size:17px;font-weight:700;font-family:inherit;cursor:pointer}
   #go{background:var(--acc);color:#1a1205}
-  #big{background:#242a35;color:var(--fg);margin-top:10px}
+  .ghost{background:#242a35;color:var(--fg);margin-top:10px;font-size:15px;padding:12px}
   button:disabled{opacity:.45}
   .bar{height:6px;background:#242a35;border-radius:99px;overflow:hidden;margin:10px 0 2px;display:none}
   .bar>i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
@@ -39,7 +39,8 @@
   <div id="timer"></div>
   <div class="bar" id="bar"><i></i></div>
   <button id="go">ابدأ الاختبار</button>
-  <button id="big" hidden>جرّب منطقة أكبر (أربع أضعاف الوقت)</button>
+  <button id="gpu" class="ghost" hidden>جرّب تسريع WebGPU (أسرع لو اشتغل)</button>
+  <button id="big" class="ghost" hidden>جرّب منطقة أكبر (أربع أضعاف الوقت)</button>
 </div>
 
 <div class="imgs" id="out" hidden>
@@ -114,13 +115,15 @@ const S256 = [
 'uytY7qCV7RrRoZQpMxkSXBlhlkA8po93+rk4xzRhas7tVXqTW1Ssj5J/bq8AeT8a4tWsC4m13QLe/cO4McssEkkDkEHPmeWkZ5B43AnODXyyd3IIPynuMV90/tg/DC1u7SfxBOkmnat4F+0XFrexsd13o8m15kUZO5VkVC3GQ6ydBXw/q3kC4W5guzPDdDzd5GCG6MPoDj86/YuB88qV28LX2S0Pyzi/KIUJ/WKXXcpgnpSjIOTTC+MAHr+hpN7ZwTX6QnofC8rbJt4p4XdgKeTVZW3d8VIsm0g+nvTbsHK7WLAR05NPDkjAB+tQiTPQ4qRJ8cMQRTUu5jKLRYHGFznPepVHy9arb0BA3dalMiqMBs5qlqYuLsTp069K',
 'kDZYYOKrI+BS+Zj/APXTMHFl+KQkc04yrjGefSqgmPG3ilEhJ5IpNpGco3LqvkYqWNiME9KpJIcZHaplkO371LmRi6ZbEiE9aeBkZBzVJWJPzNxUnm4GFejmRk4lgg4pMY71CkrbhzmpGY4xgc+9Nai5WOJAqI5z65oYkLn+tIXAXNGocrFb5RmmFskEdqHkyAMVEZMHGP1pqTRcIdWKznNMLc9aGYdahOS2c1alfc25UThsHOaT7zfexUWT60ZPrWidh8iP/9k=',
 ].join('');
+
 const SAMPLES = {s128: S128, s256: S256};
+
 const $ = (id) => document.getElementById(id);
 const statusEl = $('status'), timerEl = $('timer'), barEl = $('bar'), barIn = barEl.firstElementChild;
-const goBtn = $('go'), bigBtn = $('big'), outEl = $('out'), diagEl = $('diag');
+const goBtn = $('go'), gpuBtn = $('gpu'), bigBtn = $('big'), outEl = $('out'), diagEl = $('diag');
 const logLines = [];
 const diag = (m) => { logLines.push(m); diagEl.textContent = logLines.join('\n'); };
-let pipe = null, mode = '', busy = false, tick = null, started = 0;
+let pipes = {}, busy = false, tick = null, started = 0;
 
 function timerStart(label) {
   started = performance.now();
@@ -129,101 +132,90 @@ function timerStart(label) {
 }
 function timerStop() { if (tick) clearInterval(tick); tick = null; }
 
-async function getPipe() {
-  if (pipe) return pipe;
-  const tries = [];
-  if (navigator.gpu) tries.push(['webgpu', 'fp16']);
-  tries.push(['wasm', 'fp32']);
-  diag('tries: ' + tries.map(t => t.join('/')).join(' , '));
-  let lastErr = null;
-  for (const [device, dtype] of tries) {
-    try {
-      const t = performance.now();
-      pipe = await pipeline('image-to-image', 'Xenova/swin2SR-lightweight-x2-64', {
-        device, dtype,
-        progress_callback: (p) => {
-          if (p.status === 'progress' && p.file && p.file.endsWith('.onnx')) {
-            barEl.style.display = 'block';
-            barIn.style.width = Math.round(p.progress || 0) + '%';
-            statusEl.textContent = 'بينزّل الموديل (' + (device === 'webgpu' ? 'نسخة WebGPU' : 'نسخة عادية') + ') ' + Math.round(p.progress || 0) + '٪';
-          }
-        }
-      });
-      mode = device + '/' + dtype;
-      diag('model ready ' + mode + ' in ' + Math.round(performance.now() - t) + 'ms');
-      barEl.style.display = 'none';
-      return pipe;
-    } catch (e) {
-      lastErr = e;
-      diag('FAILED ' + device + '/' + dtype + ': ' + (e && e.message ? e.message : String(e)));
-      pipe = null;
+async function getPipe(backend) {
+  if (pipes[backend]) return pipes[backend];
+  const dtype = backend === 'webgpu' ? 'fp16' : 'fp32';
+  const t = performance.now();
+  const p = await pipeline('image-to-image', 'Xenova/swin2SR-lightweight-x2-64', {
+    device: backend, dtype,
+    progress_callback: (e) => {
+      if (e.status === 'progress' && e.file && e.file.endsWith('.onnx')) {
+        barEl.style.display = 'block';
+        barIn.style.width = Math.round(e.progress || 0) + '%';
+        statusEl.textContent = 'بينزّل الموديل ' + Math.round(e.progress || 0) + '٪ (مرة واحدة بس، وبعدين بيتخزن)';
+      }
     }
-  }
-  throw lastErr || new Error('no backend');
+  });
+  barEl.style.display = 'none';
+  pipes[backend] = p;
+  diag('model ready ' + backend + '/' + dtype + ' in ' + Math.round(performance.now() - t) + 'ms');
+  return p;
 }
 
 function friendly(e) {
   const m = ((e && e.message) || String(e) || '').toLowerCase();
-  if (/memory|oom|alloc|rangeerror|out of/.test(m)) return 'الذاكرة خلصت في المتصفح. اقفل التابات التانية اللي مفتوحة وجرب تاني.';
-  if (/fetch|network|load|404|failed to/.test(m)) return 'النت قطع وهو بينزّل الموديل (حوالي 8 ميجا). جرب على واي فاي ودوس تاني.';
-  if (/webgpu|adapter|device lost/.test(m)) return 'تسريع WebGPU مش شغال على الجهاز ده، جرّب تاني وهيرجع للطريقة العادية لوحده.';
+  if (/kernel|webgpu|adapter|device lost/.test(m)) return 'تسريع WebGPU مش شغال على الجهاز ده. الاختبار العادي مش متأثر، جرّبه من الزرار الأول.';
+  if (/memory|out of memory|oom|rangeerror/.test(m)) return 'الذاكرة خلصت في المتصفح. اقفل التابات التانية اللي مفتوحة وجرب تاني.';
+  if (/fetch|network|404|failed to|load/.test(m)) return 'النت قطع وهو بينزّل الموديل (حوالي 8 ميجا). جرب على واي فاي ودوس تاني.';
   return 'حصل خطأ. جرّب تاني، ولو فضل، ابعتلي الكلام اللي تحت.';
 }
 
-function drawBefore(img, target) {
-  const c = $('cBefore'); c.width = target; c.height = target;
-  c.getContext('2d').drawImage(img, 0, 0, target, target);
-}
-function drawAfter(raw) {
-  const c = $('cAfter'); c.width = raw.width; c.height = raw.height;
-  const ctx = c.getContext('2d');
+function paint(beforeImg, raw) {
+  const cb = $('cBefore'); cb.width = raw.width; cb.height = raw.height;
+  cb.getContext('2d').drawImage(beforeImg, 0, 0, raw.width, raw.height);
+  const ca = $('cAfter'); ca.width = raw.width; ca.height = raw.height;
+  const ctx = ca.getContext('2d');
   const ch = raw.channels || 3, d = raw.data;
-  const imgData = ctx.createImageData(raw.width, raw.height);
+  const img = ctx.createImageData(raw.width, raw.height);
   for (let i = 0, j = 0; i < raw.width * raw.height; i++) {
-    imgData.data[j++] = d[i * ch]; imgData.data[j++] = d[i * ch + 1]; imgData.data[j++] = d[i * ch + 2]; imgData.data[j++] = 255;
+    img.data[j++] = d[i * ch]; img.data[j++] = d[i * ch + 1]; img.data[j++] = d[i * ch + 2]; img.data[j++] = 255;
   }
-  ctx.putImageData(imgData, 0, 0);
+  ctx.putImageData(img, 0, 0);
+  outEl.hidden = false;
 }
 
-async function run(which) {
+async function run(which, backend) {
   if (busy) return;
-  busy = true; goBtn.disabled = true; bigBtn.disabled = true;
+  busy = true;
+  [goBtn, gpuBtn, bigBtn].forEach(b => b.disabled = true);
   statusEl.className = ''; timerEl.textContent = '';
   try {
-    const t0 = performance.now();
     statusEl.textContent = 'بنجهّز الموديل…';
-    await getPipe();
-    diag('load total ' + Math.round(performance.now() - t0) + 'ms');
+    const p = await getPipe(backend);
     const img = new Image(); img.src = SAMPLES[which]; await img.decode();
     const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
     cv.getContext('2d').drawImage(img, 0, 0);
     const raw = RawImage.fromCanvas(cv);
-    diag('input ' + raw.width + 'x' + raw.height);
+    diag('input ' + raw.width + 'x' + raw.height + ' backend ' + backend);
     statusEl.textContent = 'بيشتغل على الصورة… (' + raw.width + '×' + raw.height + ')';
     timerStart('وقت الشغل');
-    const out = await pipe(raw);
+    const out = await p(raw);
     const ms = Math.round(performance.now() - started);
     timerStop();
-    diag('inference ' + raw.width + 'x' + raw.height + ' -> ' + out.width + 'x' + out.height + ' in ' + ms + 'ms on ' + mode);
-    drawBefore(img, out.width); drawAfter(out);
-    outEl.hidden = false;
+    diag('inference ' + raw.width + '->' + out.width + ' in ' + ms + 'ms on ' + backend);
+    paint(img, out);
     statusEl.className = 'ok';
-    statusEl.textContent = 'تم في ' + (ms / 1000).toFixed(1) + ' ثانية (' + mode + '). قارن الصورتين تحت.';
+    statusEl.textContent = 'تم في ' + (ms / 1000).toFixed(1) + ' ثانية (' + backend + '). قارن الصورتين تحت.';
     timerEl.textContent = '';
-    bigBtn.hidden = false;
-    if (which === 's256') { bigBtn.hidden = true; statusEl.textContent += ' ده حجم 256، يعني الصورة الكبيرة محتاجة وقت أطول بكتير.'; }
+    if (backend === 'wasm') {
+      bigBtn.hidden = false;
+      if (navigator.gpu) gpuBtn.hidden = false;
+    }
+    if (which === 's256') bigBtn.hidden = true;
   } catch (e) {
     timerStop();
     statusEl.className = 'err';
     statusEl.textContent = friendly(e);
-    diag('ERROR ' + ((e && e.stack) || e));
-    goBtn.disabled = false;
+    diag('ERROR ' + backend + ': ' + ((e && e.message) || e));
+    if (backend === 'webgpu') statusEl.textContent += ' (الموديل العادي شغال عادي، ده بس تسريع اختياري.)';
   }
-  busy = false; goBtn.disabled = false; bigBtn.disabled = false;
+  busy = false;
+  [goBtn, gpuBtn, bigBtn].forEach(b => b.disabled = false);
 }
 
-goBtn.onclick = () => run('s128');
-bigBtn.onclick = () => run('s256');
+goBtn.onclick = () => run('s128', 'wasm');
+bigBtn.onclick = () => run('s256', 'wasm');
+gpuBtn.onclick = () => run('s128', 'webgpu');
 
 diag('ua: ' + navigator.userAgent);
 diag('cores: ' + navigator.hardwareConcurrency + ' webgpu: ' + !!navigator.gpu + ' crossOriginIsolated: ' + crossOriginIsolated);
